@@ -1,5 +1,6 @@
 import express from 'express';
-import { createServer } from 'http';
+import { createServer as createHttpsServer } from 'https';
+import { readFileSync, existsSync } from 'fs';
 import { Server } from 'socket.io';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -27,10 +28,30 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const app = express();
-const httpServer = createServer(app);
+
+// Configuration HTTPS
+const certPath = join(__dirname, 'certs', 'cert.pem');
+const keyPath = join(__dirname, 'certs', 'key.pem');
+
+let httpServer;
+if (existsSync(certPath) && existsSync(keyPath)) {
+  // HTTPS si les certificats existent
+  const httpsOptions = {
+    key: readFileSync(keyPath),
+    cert: readFileSync(certPath)
+  };
+  httpServer = createHttpsServer(httpsOptions, app);
+  console.log('🔒 HTTPS activé');
+} else {
+  // Fallback HTTP si pas de certificats
+  const { createServer } = await import('http');
+  httpServer = createServer(app);
+  console.log('⚠️  HTTP mode (pas de certificats SSL trouvés)');
+}
+
 const io = new Server(httpServer, {
   cors: {
-    origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+    origin: process.env.CORS_ORIGIN || 'https://localhost:3000',
     credentials: true,
     methods: ['GET', 'POST']
   }
@@ -163,13 +184,15 @@ export { io };
 
 // Start server
 httpServer.listen(PORT, () => {
+  const protocol = existsSync(certPath) && existsSync(keyPath) ? 'https' : 'http';
   console.log('');
   console.log('🚀 ========================================');
   console.log(`🚀 AlloAnime Backend démarré`);
   console.log(`🚀 Environment: ${process.env.NODE_ENV || 'development'}`);
+  console.log(`🚀 Protocol: ${protocol.toUpperCase()}`);
   console.log(`🚀 Port: ${PORT}`);
-  console.log(`🚀 URL: http://localhost:${PORT}`);
-  console.log(`🚀 Health: http://localhost:${PORT}/health`);
+  console.log(`🚀 URL: ${protocol}://localhost:${PORT}`);
+  console.log(`🚀 Health: ${protocol}://localhost:${PORT}/health`);
   console.log('🚀 ========================================');
   console.log('');
   console.log('📚 API Endpoints:');
