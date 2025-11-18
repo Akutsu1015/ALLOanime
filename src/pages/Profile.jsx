@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { User, Upload, Clock, Heart, LogOut, Film } from 'lucide-react';
 import { uploadAPI, streamAPI } from '../services/api';
 
@@ -11,6 +12,7 @@ const Profile = () => {
   const [activeTab, setActiveTab] = useState('uploads');
   const [loadingData, setLoadingData] = useState(true);
   const navigate = useNavigate();
+  const notification = useNotification();
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {
@@ -35,6 +37,7 @@ const Profile = () => {
       setWatchHistory(historyRes.data.data || []);
     } catch (error) {
       console.error('Error loading data:', error);
+      notification.error('Impossible de charger les données du profil');
     } finally {
       setLoadingData(false);
     }
@@ -42,6 +45,7 @@ const Profile = () => {
 
   const handleLogout = () => {
     logout();
+    notification.info('Vous êtes déconnecté');
     navigate('/');
   };
 

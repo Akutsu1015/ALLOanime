@@ -14,7 +14,7 @@ const RealVideoPlayer = ({ videoId, onProgress }) => {
       if (video.duration && video.currentTime) {
         const progress = video.currentTime / video.duration;
         const completed = progress > 0.9; // 90% = completed
-        
+
         if (onProgress) {
           onProgress({ progress, completed });
         }
@@ -28,13 +28,69 @@ const RealVideoPlayer = ({ videoId, onProgress }) => {
     const interval = setInterval(saveProgress, 5000);
 
     // Sauvegarder à la fin
-    video.addEventListener('ended', () => {
+    const handleEnded = () => {
       streamAPI.updateProgress(videoId, { progress: 1, completed: true })
         .catch(err => console.error('Failed to save completion:', err));
-    });
+    };
+
+    video.addEventListener('ended', handleEnded);
+
+    // Raccourcis clavier
+    const handleKeyDown = (e) => {
+      // Ignorer si on est dans un input
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+        return;
+      }
+
+      switch (e.key.toLowerCase()) {
+        case ' ':
+        case 'k':
+          e.preventDefault();
+          if (video.paused) {
+            video.play();
+          } else {
+            video.pause();
+          }
+          break;
+        case 'arrowleft':
+          e.preventDefault();
+          video.currentTime = Math.max(0, video.currentTime - 10);
+          break;
+        case 'arrowright':
+          e.preventDefault();
+          video.currentTime = Math.min(video.duration, video.currentTime + 10);
+          break;
+        case 'arrowup':
+          e.preventDefault();
+          video.volume = Math.min(1, video.volume + 0.1);
+          break;
+        case 'arrowdown':
+          e.preventDefault();
+          video.volume = Math.max(0, video.volume - 0.1);
+          break;
+        case 'm':
+          e.preventDefault();
+          video.muted = !video.muted;
+          break;
+        case 'f':
+          e.preventDefault();
+          if (!document.fullscreenElement) {
+            video.requestFullscreen().catch(err => console.error('Fullscreen error:', err));
+          } else {
+            document.exitFullscreen();
+          }
+          break;
+        default:
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       clearInterval(interval);
+      video.removeEventListener('ended', handleEnded);
+      window.removeEventListener('keydown', handleKeyDown);
       saveProgress(); // Sauvegarder une dernière fois
     };
   }, [videoId, onProgress]);

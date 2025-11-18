@@ -1,6 +1,7 @@
 import { Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
+import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
@@ -17,29 +18,31 @@ import UploadStatus from './pages/UploadStatus';
 
 function App() {
   return (
-    <AuthProvider>
-      <NotificationProvider>
-        <div className="min-h-screen bg-black">
-          <Navbar />
-          <main>
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/categories" element={<Categories />} />
-              <Route path="/search" element={<Search />} />
-              <Route path="/trending" element={<Trending />} />
-              <Route path="/anime/:id" element={<AnimeDetail />} />
-              <Route path="/watch/:id" element={<WatchReal />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/upload" element={<Upload />} />
-              <Route path="/upload-status/:jobId" element={<UploadStatus />} />
-              <Route path="/profile" element={<Profile />} />
-            </Routes>
-          </main>
-          <Footer />
-        </div>
-      </NotificationProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <NotificationProvider>
+          <div className="min-h-screen bg-white dark:bg-black transition-colors">
+            <Navbar />
+            <main>
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/categories" element={<Categories />} />
+                <Route path="/search" element={<Search />} />
+                <Route path="/trending" element={<Trending />} />
+                <Route path="/anime/:id" element={<AnimeDetail />} />
+                <Route path="/watch/:id" element={<WatchReal />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/upload" element={<Upload />} />
+                <Route path="/upload-status/:jobId" element={<UploadStatus />} />
+                <Route path="/profile" element={<Profile />} />
+              </Routes>
+            </main>
+            <Footer />
+          </div>
+        </NotificationProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

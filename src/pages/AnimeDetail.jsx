@@ -191,8 +191,8 @@ const AnimeDetail = () => {
           </div>
         </div>
 
-        {/* Recommendations */}
-        {recommendations.length > 0 && (
+        {/* Recommendations - Commented out until we implement recommendation system
+        {recommendations && recommendations.length > 0 && (
           <div className="mt-16 space-y-6">
             <h2 className="text-3xl font-bold text-white">Vous aimerez aussi</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -202,6 +202,7 @@ const AnimeDetail = () => {
             </div>
           </div>
         )}
+        */}
       </div>
 
       <div className="h-20"></div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { UserPlus, User, Mail, Lock, AlertCircle } from 'lucide-react';
 
 const Register = () => {
@@ -12,6 +13,7 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
+  const notification = useNotification();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -19,12 +21,16 @@ const Register = () => {
 
     // Validation
     if (password !== confirmPassword) {
-      setError('Les mots de passe ne correspondent pas');
+      const errorMsg = 'Les mots de passe ne correspondent pas';
+      setError(errorMsg);
+      notification.error(errorMsg);
       return;
     }
 
     if (password.length < 6) {
-      setError('Le mot de passe doit contenir au moins 6 caractères');
+      const errorMsg = 'Le mot de passe doit contenir au moins 6 caractères';
+      setError(errorMsg);
+      notification.error(errorMsg);
       return;
     }
 
@@ -33,9 +39,11 @@ const Register = () => {
     const result = await register(username, email, password);
 
     if (result.success) {
+      notification.success('Inscription réussie ! Bienvenue ' + username);
       navigate('/');
     } else {
       setError(result.message);
+      notification.error(result.message || 'Erreur lors de l\'inscription');
     }
 
     setLoading(false);

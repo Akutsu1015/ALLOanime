@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Search, Menu, X, Tv, Home, Grid, TrendingUp, Upload, User, LogIn } from 'lucide-react';
+import { Search, Menu, X, Tv, Home, Grid, TrendingUp, Upload, User, LogIn, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
+  const { theme, toggleTheme } = useTheme();
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -74,6 +76,15 @@ const Navbar = () => {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
               </div>
             </form>
+
+            {/* Theme Toggle */}
+            <button
+              onClick={toggleTheme}
+              className="p-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors"
+              title={theme === 'dark' ? 'Mode clair' : 'Mode sombre'}
+            >
+              {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            </button>
 
             {/* Auth Buttons */}
             {isAuthenticated ? (
@@ -172,7 +183,25 @@ const Navbar = () => {
                   <span>Connexion</span>
                 </Link>
               )}
-              
+
+              {/* Theme Toggle Mobile */}
+              <button
+                onClick={toggleTheme}
+                className="flex items-center space-x-2 text-gray-300 hover:text-white transition-colors px-2 py-2 hover:bg-gray-800 rounded-lg"
+              >
+                {theme === 'dark' ? (
+                  <>
+                    <Sun className="w-5 h-5" />
+                    <span>Mode clair</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-5 h-5" />
+                    <span>Mode sombre</span>
+                  </>
+                )}
+              </button>
+
               {/* Mobile Search */}
               <form onSubmit={handleSearch} className="pt-2">
                 <div className="relative">

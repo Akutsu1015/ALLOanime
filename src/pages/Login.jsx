@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { LogIn, Mail, Lock, AlertCircle } from 'lucide-react';
 
 const Login = () => {
@@ -10,6 +11,7 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const notification = useNotification();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -19,9 +21,11 @@ const Login = () => {
     const result = await login(email, password);
 
     if (result.success) {
+      notification.success('Connexion réussie ! Bienvenue');
       navigate('/');
     } else {
       setError(result.message);
+      notification.error(result.message || 'Erreur lors de la connexion');
     }
 
     setLoading(false);

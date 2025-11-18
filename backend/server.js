@@ -1,4 +1,6 @@
 import express from 'express';
+import { createServer } from 'http';
+import { Server } from 'socket.io';
 import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
@@ -25,7 +27,19 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const app = express();
+const httpServer = createServer(app);
+const io = new Server(httpServer, {
+  cors: {
+    origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+    credentials: true,
+    methods: ['GET', 'POST']
+  }
+});
+
 const PORT = process.env.PORT || 5000;
+
+// Store io instance globally for use in controllers
+app.set('io', io);
 
 // ============= LEGAL NOTICE =============
 console.log('⚖️  ========================================');
@@ -123,8 +137,32 @@ app.use(notFound);
 // Error handler
 app.use(errorHandler);
 
+// Socket.io connection handling
+io.on('connection', (socket) => {
+  console.log(`🔌 Client connected: ${socket.id}`);
+
+  // Join a job room for real-time upload status
+  socket.on('subscribe-job', (jobId) => {
+    socket.join(`job-${jobId}`);
+    console.log(`📡 Socket ${socket.id} subscribed to job-${jobId}`);
+  });
+
+  // Leave a job room
+  socket.on('unsubscribe-job', (jobId) => {
+    socket.leave(`job-${jobId}`);
+    console.log(`📴 Socket ${socket.id} unsubscribed from job-${jobId}`);
+  });
+
+  socket.on('disconnect', () => {
+    console.log(`🔌 Client disconnected: ${socket.id}`);
+  });
+});
+
+// Export io for use in controllers
+export { io };
+
 // Start server
-app.listen(PORT, () => {
+httpServer.listen(PORT, () => {
   console.log('');
   console.log('🚀 ========================================');
   console.log(`🚀 AlloAnime Backend démarré`);

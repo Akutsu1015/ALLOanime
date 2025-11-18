@@ -1,19 +1,67 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { io } from 'socket.io-client';
 import { uploadAPI } from '../services/api';
+import { useNotification } from '../context/NotificationContext';
 import { CheckCircle, Clock, AlertCircle, Loader, Film } from 'lucide-react';
 
 const UploadStatus = () => {
   const { jobId } = useParams();
   const navigate = useNavigate();
+  const notification = useNotification();
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [socket, setSocket] = useState(null);
 
   useEffect(() => {
+    // Charger le statut initial
     loadStatus();
-    const interval = setInterval(loadStatus, 2000); // Refresh toutes les 2 secondes
-    return () => clearInterval(interval);
+
+    // Créer la connexion WebSocket
+    const socketUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:5000';
+    const newSocket = io(socketUrl, {
+      transports: ['websocket', 'polling']
+    });
+
+    newSocket.on('connect', () => {
+      console.log('🔌 WebSocket connected');
+      // S'abonner aux mises à jour du job
+      newSocket.emit('subscribe-job', jobId);
+    });
+
+    newSocket.on('job-update', (data) => {
+      console.log('📡 Job update received:', data);
+      setJob(data);
+      setLoading(false);
+
+      // Notifications selon le statut
+      if (data.status === 'completed') {
+        notification.success('Vidéo traitée avec succès !');
+      } else if (data.status === 'failed') {
+        notification.error('Échec du traitement de la vidéo');
+      }
+    });
+
+    newSocket.on('connect_error', (err) => {
+      console.error('❌ WebSocket connection error:', err);
+      // Fallback au polling en cas d'erreur WebSocket
+      const interval = setInterval(loadStatus, 2000);
+      return () => clearInterval(interval);
+    });
+
+    newSocket.on('disconnect', () => {
+      console.log('🔌 WebSocket disconnected');
+    });
+
+    setSocket(newSocket);
+
+    return () => {
+      if (newSocket) {
+        newSocket.emit('unsubscribe-job', jobId);
+        newSocket.disconnect();
+      }
+    };
   }, [jobId]);
 
   const loadStatus = async () => {
@@ -21,11 +69,6 @@ const UploadStatus = () => {
       const response = await uploadAPI.getUploadStatus(jobId);
       setJob(response.data.data);
       setLoading(false);
-
-      // Arrêter le polling si terminé ou échoué
-      if (response.data.data.status === 'completed' || response.data.data.status === 'failed') {
-        // Attendre un peu avant d'arrêter complètement
-      }
     } catch (err) {
       setError('Impossible de charger le statut');
       setLoading(false);
@@ -171,12 +214,21 @@ const UploadStatus = () => {
             )}
           </div>
 
-          {/* Auto refresh indicator */}
+          {/* WebSocket status indicator */}
           {job.status !== 'completed' && job.status !== 'failed' && (
             <div className="mt-6 text-center">
               <p className="text-gray-500 text-sm flex items-center justify-center space-x-2">
-                <Loader className="w-4 h-4 animate-spin" />
-                <span>Actualisation automatique...</span>
+                {socket?.connected ? (
+                  <>
+                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span>Mise à jour en temps réel</span>
+                  </>
+                ) : (
+                  <>
+                    <Loader className="w-4 h-4 animate-spin" />
+                    <span>Connexion en cours...</span>
+                  </>
+                )}
               </p>
             </div>
           )}

@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { Upload as UploadIcon, Film, AlertCircle, CheckCircle, X } from 'lucide-react';
 import { uploadAPI, animesAPI, categoriesAPI } from '../services/api';
 
 const Upload = () => {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const notification = useNotification();
   
   const [step, setStep] = useState(1); // 1: File, 2: Anime Info, 3: Upload
   const [file, setFile] = useState(null);
@@ -65,6 +67,7 @@ const Upload = () => {
       setValidation(response.data);
 
       if (response.data.success) {
+        notification.success('Fichier validé avec succès !');
         // Auto-fill avec suggestions
         setAnimeData(prev => ({
           ...prev,
@@ -72,10 +75,14 @@ const Upload = () => {
           episode_number: response.data.suggestions.episode || prev.episode_number
         }));
       } else {
-        setError(response.data.errors.join(', '));
+        const errorMsg = response.data.errors.join(', ');
+        setError(errorMsg);
+        notification.error(errorMsg);
       }
     } catch (error) {
-      setError('Erreur lors de la validation du fichier');
+      const errorMsg = 'Erreur lors de la validation du fichier';
+      setError(errorMsg);
+      notification.error(errorMsg);
     }
   };
 
@@ -145,7 +152,8 @@ const Upload = () => {
       );
 
       setUploadResult(uploadResponse.data.data);
-      
+      notification.success('Vidéo uploadée ! Traitement en cours...');
+
       // Rediriger vers la page de statut
       setTimeout(() => {
         navigate(`/upload-status/${uploadResponse.data.data.job_id}`);
@@ -154,15 +162,16 @@ const Upload = () => {
     } catch (error) {
       console.error('Upload error:', error);
       console.error('Error response:', error.response);
-      
+
       let errorMessage = 'Erreur lors de l\'upload';
       if (error.response?.data?.message) {
         errorMessage = error.response.data.message;
       } else if (error.message) {
         errorMessage = error.message;
       }
-      
+
       setError(errorMessage);
+      notification.error(errorMessage);
     } finally {
       setUploading(false);
     }

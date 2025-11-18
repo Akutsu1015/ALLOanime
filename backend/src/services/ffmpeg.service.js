@@ -211,9 +211,9 @@ class FFmpegService {
       medium: { width: 1280, bitrate: '2000k', audioBitrate: '128k' },
       high: { width: 1920, bitrate: '5000k', audioBitrate: '192k' }
     };
-    
+
     const preset = qualityPresets[quality] || qualityPresets.medium;
-    
+
     return new Promise((resolve, reject) => {
       ffmpeg(inputPath)
         .outputOptions([
@@ -227,6 +227,162 @@ class FFmpegService {
         ])
         .output(outputPath)
         .on('end', () => resolve({ success: true, outputPath }))
+        .on('error', reject)
+        .run();
+    });
+  }
+
+  /**
+   * Générer plusieurs qualités d'une vidéo (480p, 720p, 1080p)
+   */
+  async generateMultipleQualities(inputPath, outputDir, onProgress) {
+    try {
+      // Obtenir les métadonnées de la vidéo source
+      const metadata = await this.getVideoMetadata(inputPath);
+      const sourceHeight = metadata.video.height;
+
+      // Définir les qualités à générer selon la résolution source
+      const qualitySettings = {
+        '480p': { height: 480, bitrate: '1000k', audioBitrate: '96k' },
+        '720p': { height: 720, bitrate: '2500k', audioBitrate: '128k' },
+        '1080p': { height: 1080, bitrate: '5000k', audioBitrate: '192k' }
+      };
+
+      // Ne générer que les qualités inférieures ou égales à la source
+      const qualitiesToGenerate = Object.entries(qualitySettings)
+        .filter(([name, settings]) => settings.height <= sourceHeight);
+
+      const results = {};
+
+      // Générer chaque qualité
+      for (const [qualityName, settings] of qualitiesToGenerate) {
+        const outputPath = path.join(outputDir, `video_${qualityName}.mp4`);
+
+        if (onProgress) {
+          onProgress({ quality: qualityName, status: 'converting' });
+        }
+
+        await new Promise((resolve, reject) => {
+          ffmpeg(inputPath)
+            .outputOptions([
+              `-vf scale=-2:${settings.height}`, // Maintenir l'aspect ratio
+              '-c:v libx264',
+              '-preset medium',
+              `-b:v ${settings.bitrate}`,
+              '-maxrate ' + (parseInt(settings.bitrate) * 1.5) + 'k',
+              '-bufsize ' + (parseInt(settings.bitrate) * 2) + 'k',
+              '-c:a aac',
+              `-b:a ${settings.audioBitrate}`,
+              '-movflags +faststart',
+              '-pix_fmt yuv420p'
+            ])
+            .output(outputPath)
+            .on('start', (commandLine) => {
+              console.log(`Generating ${qualityName}:`, commandLine);
+            })
+            .on('progress', (progress) => {
+              if (onProgress) {
+                onProgress({
+                  quality: qualityName,
+                  status: 'converting',
+                  percent: progress.percent || 0
+                });
+              }
+            })
+            .on('end', async () => {
+              try {
+                const stats = await stat(outputPath);
+                results[qualityName] = {
+                  path: outputPath,
+                  size: stats.size,
+                  height: settings.height
+                };
+
+                if (onProgress) {
+                  onProgress({
+                    quality: qualityName,
+                    status: 'completed',
+                    percent: 100
+                  });
+                }
+
+                resolve();
+              } catch (err) {
+                reject(err);
+              }
+            })
+            .on('error', (err) => {
+              if (onProgress) {
+                onProgress({
+                  quality: qualityName,
+                  status: 'failed',
+                  error: err.message
+                });
+              }
+              reject(err);
+            })
+            .run();
+        });
+      }
+
+      return {
+        success: true,
+        qualities: results,
+        sourceHeight: sourceHeight
+      };
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * Convertir une vidéo spécifique à une résolution donnée
+   */
+  async convertToQuality(inputPath, outputPath, height, onProgress) {
+    const qualitySettings = {
+      480: { bitrate: '1000k', audioBitrate: '96k' },
+      720: { bitrate: '2500k', audioBitrate: '128k' },
+      1080: { bitrate: '5000k', audioBitrate: '192k' },
+      1440: { bitrate: '8000k', audioBitrate: '192k' },
+      2160: { bitrate: '15000k', audioBitrate: '256k' }
+    };
+
+    const settings = qualitySettings[height] || qualitySettings[720];
+
+    return new Promise((resolve, reject) => {
+      ffmpeg(inputPath)
+        .outputOptions([
+          `-vf scale=-2:${height}`,
+          '-c:v libx264',
+          '-preset medium',
+          `-b:v ${settings.bitrate}`,
+          '-c:a aac',
+          `-b:a ${settings.audioBitrate}`,
+          '-movflags +faststart',
+          '-pix_fmt yuv420p'
+        ])
+        .output(outputPath)
+        .on('progress', (progress) => {
+          if (onProgress) {
+            onProgress({
+              percent: progress.percent || 0,
+              timemark: progress.timemark
+            });
+          }
+        })
+        .on('end', async () => {
+          try {
+            const stats = await stat(outputPath);
+            resolve({
+              success: true,
+              outputPath,
+              size: stats.size,
+              height
+            });
+          } catch (err) {
+            reject(err);
+          }
+        })
         .on('error', reject)
         .run();
     });
